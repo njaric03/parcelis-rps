@@ -1,0 +1,58 @@
+# Pokretanje: docker compose up --build
+# Lozinke su razvojne, a portovi su dostupni samo sa ovog računara.
+name: parcelis-rps
+
+services:
+  database:
+    image: postgres:17.10-bookworm
+    environment:
+      POSTGRES_DB: parcelis
+      POSTGRES_USER: parcelis
+      POSTGRES_PASSWORD: parcelis
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: pg_isready -U parcelis
+      interval: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+    ports:
+      - "127.0.0.1:8180:8080"
+    healthcheck:
+      # Slika nema curl, pa se proverava samo da li je port otvoren.
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8080"]
+      interval: 3s
+      retries: 60
+
+  backend:
+    build: backend
+    environment:
+      DB_URL: jdbc:postgresql://database:5432/parcelis
+      KEYCLOAK_KEYS_URL: http://keycloak:8080/realms/parcelis/protocol/openid-connect/certs
+    depends_on:
+      database:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  frontend:
+    build: frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:5173:80"
+
+volumes:
+  database_data:

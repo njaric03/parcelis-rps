@@ -1,0 +1,50 @@
+{
+  "realm": "parcelis",
+  "displayName": "Parcelis",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      { "name": "analyst", "description": "Analitičar: vodi predmete i lokacije" },
+      { "name": "reviewer", "description": "Kontrolor: odobrava ili vraća predmete" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "frontend",
+      "enabled": true,
+      "publicClient": true,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ],
+  "users": [
+    {
+      "username": "analiticar",
+      "firstName": "Ana",
+      "lastName": "Petrović",
+      "email": "ana@parcelis.test",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "analiticar" }],
+      "realmRoles": ["analyst"]
+    },
+    {
+      "username": "analiticar2",
+      "firstName": "Jovan",
+      "lastName": "Nikolić",
+      "email": "jovan@parcelis.test",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "analiticar2" }],
+      "realmRoles": ["analyst"]
+    },
+    {
+      "username": "kontrolor",
+      "firstName": "Marko",
+      "lastName": "Ilić",
+      "email": "marko@parcelis.test",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "kontrolor" }],
+      "realmRoles": ["reviewer"]
+    }
+  ]
+}
