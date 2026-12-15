@@ -1,64 +1,58 @@
-<script setup>
+<script>
 import { formatArea, formatPrice } from '../format.js'
 import { truckAccessLabels } from '../labels.js'
 import OutcomeMark from './OutcomeMark.vue'
 
-defineProps({
-  caseFile: { type: Object, required: true },
-  editable: { type: Boolean, default: false },
-})
-defineEmits(['remove'])
+export default {
+  components: { OutcomeMark },
+  props: {
+    caseFile: { type: Object, required: true },
+    editable: { type: Boolean, default: false },
+  },
+  emits: ['remove'],
+  data() {
+    return { truckAccessLabels }
+  },
+  methods: { formatArea, formatPrice },
+}
 </script>
 
 <template>
-  <table>
+  <table class="table">
     <thead>
       <tr>
         <th>Lokacija</th>
-        <th class="number">Površina</th>
-        <th class="number">Cena</th>
+        <th class="text-end">Površina</th>
+        <th class="text-end">Cena</th>
         <th>Pristup</th>
         <th>Ishod</th>
-        <th v-if="editable" class="no-print"></th>
+        <th v-if="editable" class="d-print-none"></th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="candidate in caseFile.candidates" :key="candidate.locationId">
-        <td class="name">{{ candidate.locationName }}</td>
-        <td class="number">
+        <td>{{ candidate.locationName }}</td>
+        <td class="text-end">
           {{ formatArea(candidate.area) }}
-          <small v-if="candidate.areaOutcome === 'FAILS'">
+          <div v-if="candidate.areaOutcome === 'FAILS'" class="small text-danger">
             nedostaje {{ formatArea(caseFile.minArea - candidate.area) }}
-          </small>
+          </div>
         </td>
-        <td class="number">
+        <td class="text-end">
           {{ formatPrice(candidate.price) }}
-          <small v-if="candidate.priceOutcome === 'FAILS'">
+          <div v-if="candidate.priceOutcome === 'FAILS'" class="small text-danger">
             {{ formatPrice(candidate.price - caseFile.maxPrice) }} iznad
-          </small>
+          </div>
         </td>
         <td>
           {{ truckAccessLabels[candidate.truckAccess] }}
-          <small v-if="candidate.truckAccessOutcome === 'FAILS'">potreban je</small>
+          <div v-if="candidate.truckAccessOutcome === 'FAILS'" class="small text-danger">potreban je</div>
         </td>
         <td><OutcomeMark :outcome="candidate.overallOutcome" /></td>
-        <td v-if="editable" class="number no-print">
-          <button class="link-button" @click="$emit('remove', candidate.locationId)">Ukloni</button>
+        <td v-if="editable" class="text-end d-print-none">
+          <button class="btn btn-sm btn-outline-danger" @click="$emit('remove', candidate.locationId)">Ukloni</button>
         </td>
       </tr>
     </tbody>
   </table>
 </template>
-
-<style scoped>
-.name {
-  width: 34%;
-  font-weight: 600;
-}
-
-/* Zašto uslov nije ispunjen */
-small {
-  display: block;
-  color: var(--red-dark);
-}
-</style>

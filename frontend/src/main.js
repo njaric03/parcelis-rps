@@ -1,7 +1,6 @@
 import { createApp } from 'vue'
-import '@fontsource-variable/archivo'
+import 'bootstrap/dist/css/bootstrap.min.css'
 import 'leaflet/dist/leaflet.css'
-import './theme.css'
 import App from './App.vue'
 import router from './router.js'
 import { login } from './auth.js'

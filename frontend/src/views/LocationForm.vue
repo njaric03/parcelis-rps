@@ -1,85 +1,94 @@
-<script setup>
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+<script>
 import { locationApi } from '../api.js'
 import { truckAccessLabels } from '../labels.js'
 import LocationMap from '../components/LocationMap.vue'
 
-// Bez id-a forma dodaje novu lokaciju, a sa id-em menja postojeću.
-const props = defineProps({ id: { type: String, default: null } })
-
-const router = useRouter()
-const location = ref({
-  name: '', area: null, price: null, truckAccess: 'UNKNOWN', latitude: null, longitude: null, note: '',
-})
-const error = ref('')
-
-// Karta crta tačku tek kad je mesto izabrano.
-const pickedLocations = computed(() => (location.value.latitude === null ? [] : [location.value]))
-
-onMounted(async () => {
-  if (!props.id) return
-  try {
-    location.value = await locationApi.findById(props.id)
-  } catch (e) {
-    error.value = e.message
-  }
-})
-
-function pickPlace({ lat, lng }) {
-  location.value = { ...location.value, latitude: lat, longitude: lng }
-}
-
-async function save() {
-  // Prazno polje je prazan tekst, a backend očekuje null.
-  const data = { ...location.value, area: location.value.area || null, price: location.value.price || null }
-  try {
-    await (props.id ? locationApi.update(props.id, data) : locationApi.create(data))
-    router.push('/lokacije')
-  } catch (e) {
-    error.value = e.message
-  }
-}
-
-async function remove() {
-  if (!confirm('Obrisati lokaciju?')) return
-  try {
-    await locationApi.delete(props.id)
-    router.push('/lokacije')
-  } catch (e) {
-    error.value = e.message
-  }
+export default {
+  components: { LocationMap },
+  // Bez id-a forma dodaje novu lokaciju, a sa id-em menja postojeću.
+  props: { id: { type: String, default: null } },
+  data() {
+    return {
+      location: { name: '', area: null, price: null, truckAccess: 'UNKNOWN', latitude: null, longitude: null, note: '' },
+      error: '',
+      truckAccessLabels,
+    }
+  },
+  computed: {
+    // Karta crta tačku tek kad je mesto izabrano.
+    pickedLocations() {
+      return this.location.latitude === null ? [] : [this.location]
+    },
+  },
+  async mounted() {
+    if (!this.id) return
+    try {
+      this.location = await locationApi.getById(this.id)
+    } catch (e) {
+      this.error = e.message
+    }
+  },
+  methods: {
+    pickPlace({ lat, lng }) {
+      this.location = { ...this.location, latitude: lat, longitude: lng }
+    },
+    async save() {
+      // Prazno polje je prazan tekst, a backend očekuje null.
+      const data = { ...this.location, area: this.location.area || null, price: this.location.price || null }
+      try {
+        await (this.id ? locationApi.update(this.id, data) : locationApi.create(data))
+        this.$router.push('/lokacije')
+      } catch (e) {
+        this.error = e.message
+      }
+    },
+    async remove() {
+      if (!confirm('Obrisati lokaciju?')) return
+      try {
+        await locationApi.delete(this.id)
+        this.$router.push('/lokacije')
+      } catch (e) {
+        this.error = e.message
+      }
+    },
+  },
 }
 </script>
 
 <template>
-  <RouterLink to="/lokacije" class="back-link">&larr; Lokacije</RouterLink>
-  <div class="page-header">
-    <h1>{{ id ? 'Izmena lokacije' : 'Nova lokacija' }}</h1>
-  </div>
+  <RouterLink to="/lokacije">&larr; Lokacije</RouterLink>
+  <h1 class="my-3">{{ id ? 'Izmena lokacije' : 'Nova lokacija' }}</h1>
 
-  <form class="form" @submit.prevent="save">
-    <label>Naziv <input v-model="location.name" required maxlength="200" /></label>
-    <div class="three-columns">
-      <label>Površina, m² <input v-model="location.area" type="number" min="1" max="999999999" /></label>
-      <label>Cena, EUR <input v-model="location.price" type="number" min="1" max="999999999" /></label>
-      <label>
-        Pristup za kamione
-        <select v-model="location.truckAccess">
+  <form style="max-width: 720px" @submit.prevent="save">
+    <div class="mb-3">
+      <label class="form-label" for="name">Naziv</label>
+      <input id="name" v-model="location.name" class="form-control" required maxlength="200" />
+    </div>
+    <div class="row mb-3">
+      <div class="col">
+        <label class="form-label" for="area">Površina, m²</label>
+        <input id="area" v-model="location.area" class="form-control" type="number" min="1" max="999999999" />
+      </div>
+      <div class="col">
+        <label class="form-label" for="price">Cena, EUR</label>
+        <input id="price" v-model="location.price" class="form-control" type="number" min="1" max="999999999" />
+      </div>
+      <div class="col">
+        <label class="form-label" for="truckAccess">Pristup za kamione</label>
+        <select id="truckAccess" v-model="location.truckAccess" class="form-select">
           <option v-for="(label, value) in truckAccessLabels" :key="value" :value="value">{{ label }}</option>
         </select>
-      </label>
+      </div>
     </div>
-    <div class="field">
-      Mesto na karti <span class="muted">(kliknite da ga označite)</span>
-      <LocationMap :locations="pickedLocations" pickable @pick="pickPlace" />
+    <p class="form-label">Mesto na karti (kliknite da ga označite)</p>
+    <LocationMap :locations="pickedLocations" pickable @pick="pickPlace" />
+    <div class="mb-3">
+      <label class="form-label" for="note">Napomena</label>
+      <textarea id="note" v-model="location.note" class="form-control" rows="3" maxlength="1000"></textarea>
     </div>
-    <label>Napomena <textarea v-model="location.note" rows="3" maxlength="1000"></textarea></label>
 
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <div class="actions">
-      <button class="button primary">Sačuvaj</button>
-      <button v-if="id" type="button" class="button danger" @click="remove">Obriši lokaciju</button>
-    </div>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+    <button class="btn btn-primary me-2">Sačuvaj</button>
+    <button v-if="id" type="button" class="btn btn-outline-danger" @click="remove">Obriši lokaciju</button>
   </form>
 </template>

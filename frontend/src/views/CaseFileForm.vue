@@ -1,74 +1,88 @@
-<script setup>
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+<script>
 import { caseFileApi } from '../api.js'
 
-// Bez id-a forma otvara nov predmet, a sa id-em menja postojeći.
-const props = defineProps({ id: { type: String, default: null } })
-
-const router = useRouter()
-const caseFile = ref({ name: '', client: '', minArea: null, maxPrice: null, truckAccessRequired: true, note: '' })
-const error = ref('')
-
-onMounted(async () => {
-  if (!props.id) return
-  try {
-    caseFile.value = await caseFileApi.findById(props.id)
-  } catch (e) {
-    error.value = e.message
-  }
-})
-
-async function save() {
-  // Prazno polje je prazan tekst, a backend očekuje null.
-  const data = { ...caseFile.value, minArea: caseFile.value.minArea || null, maxPrice: caseFile.value.maxPrice || null }
-  try {
-    const saved = props.id ? await caseFileApi.update(props.id, data) : await caseFileApi.create(data)
-    router.push(`/predmeti/${saved.id}`)
-  } catch (e) {
-    error.value = e.message
-  }
-}
-
-async function remove() {
-  if (!confirm('Obrisati predmet?')) return
-  try {
-    await caseFileApi.delete(props.id)
-    router.push('/predmeti')
-  } catch (e) {
-    error.value = e.message
-  }
+export default {
+  // Bez id-a forma otvara nov predmet, a sa id-em menja postojeći.
+  props: { id: { type: String, default: null } },
+  data() {
+    return {
+      caseFile: { name: '', client: '', minArea: null, maxPrice: null, truckAccessRequired: true, note: '' },
+      error: '',
+    }
+  },
+  async mounted() {
+    if (!this.id) return
+    try {
+      this.caseFile = await caseFileApi.getById(this.id)
+    } catch (e) {
+      this.error = e.message
+    }
+  },
+  methods: {
+    async save() {
+      // Prazno polje je prazan tekst, a backend očekuje null.
+      const data = {
+        ...this.caseFile,
+        minArea: this.caseFile.minArea || null,
+        maxPrice: this.caseFile.maxPrice || null,
+      }
+      try {
+        const saved = this.id ? await caseFileApi.update(this.id, data) : await caseFileApi.create(data)
+        this.$router.push(`/predmeti/${saved.id}`)
+      } catch (e) {
+        this.error = e.message
+      }
+    },
+    async remove() {
+      if (!confirm('Obrisati predmet?')) return
+      try {
+        await caseFileApi.delete(this.id)
+        this.$router.push('/predmeti')
+      } catch (e) {
+        this.error = e.message
+      }
+    },
+  },
 }
 </script>
 
 <template>
-  <RouterLink :to="id ? `/predmeti/${id}` : '/predmeti'" class="back-link">
-    &larr; {{ id ? 'Predmet' : 'Predmeti' }}
-  </RouterLink>
-  <div class="page-header">
-    <h1>{{ id ? 'Izmena predmeta' : 'Novi predmet' }}</h1>
-  </div>
+  <RouterLink :to="id ? `/predmeti/${id}` : '/predmeti'">&larr; {{ id ? 'Predmet' : 'Predmeti' }}</RouterLink>
+  <h1 class="my-3">{{ id ? 'Izmena predmeta' : 'Novi predmet' }}</h1>
 
-  <form class="form" @submit.prevent="save">
-    <label>Naziv <input v-model="caseFile.name" required maxlength="200" /></label>
-    <label>Klijent <input v-model="caseFile.client" required maxlength="200" /></label>
-    <div class="three-columns">
-      <label>Najmanja površina, m² <input v-model="caseFile.minArea" type="number" min="1" max="999999999" /></label>
-      <label>Najviša cena, EUR <input v-model="caseFile.maxPrice" type="number" min="1" max="999999999" /></label>
-      <label>
-        Pristup za kamione
-        <select v-model="caseFile.truckAccessRequired">
+  <form style="max-width: 720px" @submit.prevent="save">
+    <div class="mb-3">
+      <label class="form-label" for="name">Naziv</label>
+      <input id="name" v-model="caseFile.name" class="form-control" required maxlength="200" />
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="client">Klijent</label>
+      <input id="client" v-model="caseFile.client" class="form-control" required maxlength="200" />
+    </div>
+    <div class="row mb-3">
+      <div class="col">
+        <label class="form-label" for="minArea">Najmanja površina, m²</label>
+        <input id="minArea" v-model="caseFile.minArea" class="form-control" type="number" min="1" max="999999999" />
+      </div>
+      <div class="col">
+        <label class="form-label" for="maxPrice">Najviša cena, EUR</label>
+        <input id="maxPrice" v-model="caseFile.maxPrice" class="form-control" type="number" min="1" max="999999999" />
+      </div>
+      <div class="col">
+        <label class="form-label" for="truckAccess">Pristup za kamione</label>
+        <select id="truckAccess" v-model="caseFile.truckAccessRequired" class="form-select">
           <option :value="true">Potreban</option>
           <option :value="false">Nije uslov</option>
         </select>
-      </label>
+      </div>
     </div>
-    <label>Napomena <textarea v-model="caseFile.note" rows="3" maxlength="1000"></textarea></label>
+    <div class="mb-3">
+      <label class="form-label" for="note">Napomena</label>
+      <textarea id="note" v-model="caseFile.note" class="form-control" rows="3" maxlength="1000"></textarea>
+    </div>
 
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <div class="actions">
-      <button class="button primary">Sačuvaj</button>
-      <button v-if="id" type="button" class="button danger" @click="remove">Obriši predmet</button>
-    </div>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+    <button class="btn btn-primary me-2">Sačuvaj</button>
+    <button v-if="id" type="button" class="btn btn-outline-danger" @click="remove">Obriši predmet</button>
   </form>
 </template>
