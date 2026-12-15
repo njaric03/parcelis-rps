@@ -3,7 +3,7 @@
 Projekat iz predmeta Razvoj poslovnih sistema. Aplikacija za kancelariju koja klijentima traži zemljište:
 analitičar otvara predmet, zadaje uslove klijenta i dodaje lokacije, a kontrolor predmet odobrava ili vraća na doradu.
 
-Vue 3 → Spring Boot (REST, JPA) → PostgreSQL. Prijava ide preko Keycloak-a, a sve se pokreće Docker Compose-om.
+Vue 3 i Bootstrap → Spring Boot (REST, JPA) → PostgreSQL. Prijava ide preko Keycloak-a, a sve se pokreće Docker Compose-om.
 
 ## Pokretanje
 
@@ -65,11 +65,11 @@ Ista engleska reč stoji u tabeli, klasi, adresi i interfejsu.
 
 ```
 backend/src/main/java/rs/parcelis
-  controller   REST adrese, bez logike
-  service      pravila: ko sme, u kom stanju, šta se menja; ovde su transakcije
-  repository   upiti ka bazi (Spring Data)
-  model        entiteti, stanja i OutcomeCalculator
-  dto          šta API prima i šta vraća
+  controllers  REST adrese, bez logike
+  services     pravila: ko sme, u kom stanju, šta se menja; ovde su transakcije
+  repos        upiti ka bazi (Spring Data)
+  entities     entiteti, stanja i OutcomeCalculator
+  dtos         šta API prima i šta vraća
   security     uloge po adresama i čitanje korisnika iz tokena
 backend/src/main/resources/db/migration
   V1           tabele
@@ -79,7 +79,7 @@ frontend/src
   components   delovi ekrana
   api.js       jedino mesto koje zove backend
   auth.js      prijava i token
-keycloak       uloge, demo nalozi i izgled prijave
+keycloak       uloge i demo nalozi
 compose.yml    baza, Keycloak, backend, frontend
 ```
 
