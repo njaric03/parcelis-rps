@@ -8,8 +8,7 @@ CREATE TABLE location (
     truck_access varchar(10) NOT NULL CHECK (truck_access IN ('YES', 'NO', 'UNKNOWN')),
     latitude     double precision NOT NULL,
     longitude    double precision NOT NULL,
-    note         varchar(1000),
-    version      integer NOT NULL DEFAULT 0
+    note         varchar(1000)
 );
 
 -- Predmet: zahtev jednog klijenta.
@@ -24,8 +23,7 @@ CREATE TABLE case_file (
     note                  varchar(1000),
     status                varchar(20) NOT NULL CHECK (status IN ('IN_PREPARATION', 'IN_REVIEW', 'APPROVED')),
     analyst_username      varchar(100) NOT NULL,
-    analyst_name          varchar(200) NOT NULL,
-    version               integer NOT NULL DEFAULT 0
+    analyst_name          varchar(200) NOT NULL
 );
 
 -- Kandidat: lokacija koja se razmatra u predmetu (veza više prema više).
